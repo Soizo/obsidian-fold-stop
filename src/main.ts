@@ -1,8 +1,8 @@
-import { Notice, Plugin } from 'obsidian';
+import { Notice, Plugin, type TFile } from 'obsidian';
 import type { EditorView } from '@codemirror/view';
 import type { SponsorsManager } from './license/index';
 import { createGitHubSponsors } from './license/github-obsidian';
-import { SPONSORS, bindPro, isPro, onProChange, resetPro } from './pro';
+import { PRO_FOLDERS, PRO_OVERRIDE, SPONSORS, bindPro, isPro, onProChange, proNotice, resetPro } from './pro';
 import { DEFAULT_SETTINGS, HrFoldStopSettingTab, effectiveRuleOf, normalizeSettings, type HrFoldStopSettings } from './settings';
 import { expandFolds, foldStopExtension, notePathOf } from './extension';
 import { setupHello } from './hello/index';
@@ -64,6 +64,29 @@ export default class HrFoldStopPlugin extends Plugin {
 			},
 		});
 
+		this.addCommand({
+			id: 'toggle-folder-rule',
+			name: 'Toggle folding rule for the current folder',
+			checkCallback: (checking) => {
+				const file = this.app.workspace.getActiveFile();
+				const folder = file?.parent?.path ?? '';
+				if (!file || !folder || folder === '/') return false;
+				if (!checking) void this.toggleFolderRule(folder);
+				return true;
+			},
+		});
+
+		this.addCommand({
+			id: 'toggle-note-override',
+			name: 'Toggle folding override property on this note',
+			checkCallback: (checking) => {
+				const file = this.app.workspace.getActiveFile();
+				if (!file || file.extension !== 'md') return false;
+				if (!checking) void this.toggleNoteOverride(file);
+				return true;
+			},
+		});
+
 		this.registerEvent(this.app.metadataCache.on('changed', file => {
 			const value = this.noteOverrideFor(file.path);
 			if (this.noteOverrides.get(file.path) !== value) {
@@ -112,6 +135,43 @@ export default class HrFoldStopPlugin extends Plugin {
 		const frontmatter: Record<string, unknown> | undefined = cache?.frontmatter;
 		const value: unknown = frontmatter?.[this.settings.overrideProperty];
 		return typeof value === 'boolean' ? value : undefined;
+	}
+
+	/** Pro: toggles or creates a folder rule for one vault folder. Returns the new enabled state, or null when blocked. */
+	async toggleFolderRule(folderPath: string): Promise<boolean | null> {
+		if (!isPro()) {
+			proNotice(PRO_FOLDERS, 'folder-rules');
+			return null;
+		}
+		const folder = folderPath.trim().replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
+		if (!folder) return null;
+		const existing = this.settings.folders.find((rule) => rule.folder === folder);
+		const next = existing ? !existing.enabled : !this.settings.enabled;
+		if (existing) existing.enabled = next;
+		else this.settings.folders.push({ folder, enabled: next });
+		await this.saveSettings();
+		this.settingTab?.update();
+		new Notice(`Fold Stop ${next ? 'on' : 'off'} for folder ${folder}.`);
+		return next;
+	}
+
+	/** Pro: toggles the boolean override property on a note's frontmatter. Returns the new boolean value, or null when blocked. */
+	async toggleNoteOverride(file: TFile): Promise<boolean | null> {
+		if (!isPro()) {
+			proNotice(PRO_OVERRIDE, 'note-override');
+			return null;
+		}
+		const prop = this.settings.overrideProperty.trim() || 'fold-stop';
+		const current = this.noteOverrideFor(file.path);
+		const next = current === undefined ? !this.settings.enabled : !current;
+		await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+			fm[prop] = next;
+		});
+		this.noteOverrides.set(file.path, next);
+		this.reconfigure();
+		this.settingTab?.refreshEffectiveRule();
+		new Notice(`Set ${prop}: ${String(next)} on ${file.basename}.`);
+		return next;
 	}
 
 	/** Expand stored ranges before the next fold uses the new rule. */

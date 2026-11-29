@@ -1,6 +1,6 @@
 // Settings for Fold Stop. The vault toggle is free. Folder rules and the note override are Pro.
 import { PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { proNoticeKind, renderProValueCard, sponsorsSettingItems } from './license/github-obsidian';
 import { PRO_FOLDERS, PRO_OVERRIDE, PRO_UI, isPro, proNotice } from './pro';
 import { effectiveRuleForPath, normalizeFolders, type EffectiveRule, type FolderRuleEntry } from './rules';
 import type HrFoldStopPlugin from './main';
@@ -67,6 +67,14 @@ export class HrFoldStopSettingTab extends PluginSettingTab {
 
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, { pluginId: 'hr-fold-stop', surface: 'settings', detail: PRO_UI.proSummary });
+				},
+			},
 			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			{
 				name: 'Stop folds at horizontal rules',

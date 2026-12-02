@@ -64,6 +64,20 @@ describe('marker word', () => {
  });
 });
 
+describe('marker block (reading mode and the editor agree)', () => {
+ it('ignores a marker glued to text on both sides', () => {
+  const glued = '# A\nBody\n%% fold-stop %%\nTail';
+  expect(kindOf(glued, 3)).toBe('text');
+  expect(foldStopForText(glued, 1, 1)).toEqual({ stop: null, kind: null });
+  expect(rangeAt(make(glued))).toBeNull();
+ });
+ it('counts a marker with a blank line above or below', () => {
+  expect(kindOf('# A\nBody\n\n%% fold-stop %%\nTail', 4)).toBe('marker');
+  expect(kindOf('# A\nBody\n%% fold-stop %%\n\nTail', 3)).toBe('marker');
+  expect(kindOf('# A\nBody\n%% fold-stop %%\n# B\nTail', 3)).toBe('marker');
+ });
+});
+
 describe('marker places (criterion 5)', () => {
  it.each([
   ['fenced code', '# A\n```\n%% fold-stop %%\n```\nTail', 3],

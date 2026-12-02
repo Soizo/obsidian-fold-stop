@@ -77,10 +77,18 @@ export function parseTopLevel(doc: string, prev?: TopLevelParse, changes?: reado
 	}
 	const tree = parser.parse(source, fragments);
 	const paragraph = new Uint8Array(texts.length);
+	// A marker counts only when its paragraph starts or ends on its own line: reading mode hides whole
+	// blocks, so a marker glued to text on both sides cannot stop the fold there. Both modes share the rule.
+	const paragraphStart = new Uint8Array(texts.length);
+	const paragraphEnd = new Uint8Array(texts.length);
 	for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
 		const first = lineAt(node.from);
 		const last = lineAt(Math.max(node.from, node.to - 1));
-		if (node.name === 'Paragraph') paragraph.fill(1, first, last + 1);
+		if (node.name === 'Paragraph') {
+			paragraph.fill(1, first, last + 1);
+			paragraphStart[first] = 1;
+			paragraphEnd[last] = 1;
+		}
 		else if (node.name === 'HorizontalRule') scan[first]!.kind = 'rule';
 		else if (/^(ATX|Setext)Heading[1-6]$/.test(node.name)) {
 			scan[first]!.kind = 'heading';
@@ -96,7 +104,7 @@ export function parseTopLevel(doc: string, prev?: TopLevelParse, changes?: reado
 		// Most lines have no %%. Skip them before the regex work, because this loop runs on each keystroke.
 		if (line.kind === 'fence' || line.kind === 'frontmatter' || !texts[i]!.includes('%%')) continue;
 		const info = !inComment && paragraph[i] ? markerInfo(texts[i]!) : null;
-		if (info) { line.kind = 'marker'; line.level = info.level; line.word = info.word; }
+		if (info && (paragraphStart[i] || paragraphEnd[i])) { line.kind = 'marker'; line.level = info.level; line.word = info.word; }
 		else if (commentDelimiters(texts[i]!) % 2) inComment = !inComment;
 	}
 	return { scan, fragments: TreeFragment.addTree(tree, fragments), maskEnd };

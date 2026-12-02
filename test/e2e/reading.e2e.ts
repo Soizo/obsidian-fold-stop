@@ -90,6 +90,14 @@ describe(`${pluginId} reading mode`, function () {
 		expect(open.tail).toBe(true);
 	});
 
+	it('keeps the built-in fold when the marker is glued to text on both sides', async () => {
+		await openReading('Reading glued.md', '## Plan\nBody line\n%% fold-stop %%\nTail line\n');
+		await fold();
+		expect((await state()).hidden).toBe(0);
+		// The built-in fold renders on its own queue, so wait for the paragraph to hide.
+		await browser.waitUntil(async () => !(await state()).tail, { timeout: 5000 });
+	});
+
 	it('keeps the text after a marker that stands in its own block', async () => {
 		// The documented shape: a blank line after the marker, so the text after it is its own block.
 		await openReading('Reading blank line.md', '## Plan\nBody line\n%% fold-stop %%\n\nTail line\n');

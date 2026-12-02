@@ -55,7 +55,7 @@ Reading mode folds a heading by hiding every block until the next heading of the
 
 Only headings with a boundary change: a heading with no rule, marker or equal-level heading after it keeps the built-in reading-mode fold.
 
-Reading mode hides whole paragraphs, and comments are invisible in it. Put a blank line above or below a `%% fold-stop %%` line, so the marker stands in a block of its own:
+Reading mode hides whole paragraphs, and comments are invisible in it, so a `%% fold-stop %%` line counts only when it stands in a block of its own. Leave a blank line above or below it:
 
 ```markdown
 ### P~7~
@@ -65,13 +65,11 @@ body line
 This line stays visible.
 ```
 
-With no blank line above or below, the marker shares one paragraph with the text around it, and reading mode hides that whole paragraph, tail included. The editor has no such limit because it folds by line number, which is why the same note can stop at the marker in Live Preview and Source mode but not in reading mode. Add one blank line and both modes agree.
+With no blank line above or below, the marker shares one paragraph with the text around it. It is then ignored in reading mode, Live Preview and Source mode alike, and the fold runs on to the next divider or heading. That keeps all three modes in agreement: a marker either stops the fold everywhere or nowhere. Add one blank line and the marker counts again.
 
 ### End markers
 
-To end a section without a divider line, add the comment line `%% fold-stop %%`. The heading fold stops before it, and the text after it stays visible. `%% fold-stop 4 %%` ends only the folds of level 4 headings and deeper, so a parent H3 folds past it. A marker counts only on its own top-level line, not in code, lists, quotes or an open comment.
-
-In reading mode, keep a blank line after the marker, as described under [Reading mode](#reading-mode).
+To end a section without a divider line, add the comment line `%% fold-stop %%`. The heading fold stops before it, and the text after it stays visible. `%% fold-stop 4 %%` ends only the folds of level 4 headings and deeper, so a parent H3 folds past it. A marker counts only on its own top-level line, not in code, lists, quotes or an open comment, and it needs a blank line above or below it. See [Reading mode](#reading-mode) for why.
 
 The word between the `%%` marks is a setting, so `%% fold-stop %%` never has to collide with a comment you already use. Change `Marker word` to `fold` and only `%% fold %%` ends a fold; `%% fold-stop %%` becomes an ordinary comment again. One word, any case, with the optional digit after it. Lines that hold other comments, such as `%% todo %%`, never end a fold.
 

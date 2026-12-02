@@ -1,5 +1,12 @@
 # obsidian-fold-stop
 
+## 1.7.0
+
+### Minor Changes
+
+- A `%% fold-stop %%` line now counts only when a blank line is above or below it. Markers glued to text on both sides are ignored in Live Preview and Source mode, exactly as in reading mode, so a note folds the same way in every mode.
+- The README states the rule with an example in both the reading mode and end marker sections.
+
 ## 1.6.0
 
 ### Minor Changes

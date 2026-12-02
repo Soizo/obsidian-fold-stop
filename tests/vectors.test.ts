@@ -16,6 +16,15 @@ interface MarkerCase {
 	expected: { stop: number | null; kind: 'heading' | 'rule' | 'marker' | null };
 }
 
+/**
+ * Deliberate difference from the upstream spec: a marker counts only when a blank line is above or
+ * below it, so the editor accepts exactly what reading mode can show. Upstream vector 26 ends a fold
+ * at a marker glued to text on both sides; this fork ignores that marker.
+ */
+const FORK_MARKER = new Map<string, { stop: number | null; kind: 'heading' | 'rule' | 'marker' | null }>([
+	['marker 26 a marker line inside a paragraph', { stop: null, kind: null }],
+]);
+
 describe('golden vectors (packages/spec/vectors/hr-fold-stop.json)', () => {
 	it('has at least 20 cases', () => {
 		expect(vectors.cases.length).toBeGreaterThanOrEqual(20);
@@ -33,7 +42,7 @@ describe('end marker vectors (markerCases)', () => {
 	});
 	for (const c of vectors.markerCases as unknown as MarkerCase[]) {
 		it(c.name, () => {
-			expect(foldStopForText(...c.args)).toEqual(c.expected);
+			expect(foldStopForText(...c.args)).toEqual(FORK_MARKER.get(c.name) ?? c.expected);
 		});
 	}
 });

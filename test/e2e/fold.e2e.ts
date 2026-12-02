@@ -157,6 +157,12 @@ describe(`${pluginId} end markers`, function () {
  beforeEach(async () => configure());
  after(async () => configure());
  for (const source of [true, false]) {
+  it('ignores a marker glued to text on both sides', async () => {
+   await open('# Head\nBody line\n%% fold-stop %%\nTail line\n');
+   await fold();
+   const state = await waitFold();
+   expect(state.hidden[0]).toContain('Tail line');
+  });
   it(`uses a custom marker word in ${source ? 'Source' : 'Live Preview'} mode`, async () => {
    await configure({ marker: 'fold' });
    const path = `Custom marker ${source ? 'Source' : 'Live Preview'}.md`;

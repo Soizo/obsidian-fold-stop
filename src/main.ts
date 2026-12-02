@@ -1,4 +1,4 @@
-import { Notice, Plugin, type TFile } from 'obsidian';
+import { Component, MarkdownRenderer, Notice, Plugin, type TFile } from 'obsidian';
 import type { EditorView } from '@codemirror/view';
 import { DEFAULT_SETTINGS, HrFoldStopSettingTab, effectiveRuleOf, normalizeSettings, type HrFoldStopSettings } from './settings';
 import { expandFolds, foldStopExtension, notePathOf } from './extension';
@@ -10,9 +10,15 @@ export default class HrFoldStopPlugin extends Plugin {
 	private readonly noteOverrides = new Map<string, boolean | undefined>();
 	readonly restoredNotes = new Set<string>();
 	private settingTab: HrFoldStopSettingTab | null = null;
-	readonly reading = readingFoldStop(path => this.editorConfig(path));
+	/** Lifecycle for the blocks that reading mode renders again. It unloads with the plugin. */
+	private readonly reader = new Component();
+	readonly reading = readingFoldStop(
+		path => this.editorConfig(path),
+		(markdown, el, path) => MarkdownRenderer.render(this.app, markdown, el, path, this.reader),
+	);
 
 	async onload(): Promise<void> {
+		this.addChild(this.reader);
 		await this.loadSettings();
 		this.settingTab = new HrFoldStopSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);

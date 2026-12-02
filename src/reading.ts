@@ -13,6 +13,8 @@ import { effectiveRuleForPath } from './rules';
 
 /** Set on a section that the fold hides. */
 export const HIDDEN_CLASS = 'fold-stop-hidden';
+/** A block that holds the note text after a marker, when the marker shares a rendered block. */
+export const SUFFIX_CLASS = 'fold-stop-suffix';
 /** Source line range and file of a rendered section, stamped by the post processor. */
 export const LINE_ATTR = 'data-fold-stop-line';
 export const END_ATTR = 'data-fold-stop-end';
@@ -73,34 +75,59 @@ interface NoteCache {
 }
 
 /** Owns the reading-mode collapse state of each note in this session. */
+/** Renders trailing markdown into a block the fold appends after a hidden section. */
+export type SuffixRenderer = (markdown: string, el: HTMLElement, path: string) => Promise<void>;
+
 export class ReadingFoldStop {
 	private readonly scans = new Map<string, NoteCache>();
 	/** Collapsed headings per note, as zero-based source line indexes. */
 	private readonly collapsed = new Map<string, Set<number>>();
 	private readonly observed = new WeakSet<HTMLElement>();
+	private readonly listened = new Set<Document>();
 	private observer: MutationObserver | null = null;
+	/** Rendered suffix blocks per preview, keyed by note and marker line. */
+	private readonly suffix = new WeakMap<HTMLElement, Map<string, { el: HTMLElement; markdown: string }>>();
+	private plugin: Plugin | null = null;
 
-	constructor(private readonly getConfig: (path: string) => FoldStopConfig) {}
+	constructor(
+		private readonly getConfig: (path: string) => FoldStopConfig,
+		private readonly renderer?: SuffixRenderer,
+	) {}
 
 	/** Adds the reading-mode post processor and the fold-arrow click handler. */
 	register(plugin: Plugin): void {
+		this.plugin = plugin;
 		plugin.registerMarkdownPostProcessor((el, ctx) => this.stamp(el, ctx));
-		// Capture phase, so the click never reaches the built-in heading fold of Obsidian.
-		plugin.registerDomEvent(activeDocument, 'click', event => this.onClick(event), { capture: true });
+		this.listen(activeDocument);
 		plugin.register(() => this.destroy());
+	}
+
+	/** Capture phase, so the click never reaches the built-in heading fold of Obsidian. One document per window. */
+	private listen(doc: Document): void {
+		if (this.listened.has(doc) || !this.plugin) return;
+		this.listened.add(doc);
+		this.plugin.registerDomEvent(doc, 'click', event => this.onClick(event), { capture: true });
+	}
+
+	/** Every preview sizer in every window this plugin has seen. */
+	private sizers(): HTMLElement[] {
+		const out: HTMLElement[] = [];
+		for (const doc of this.listened) out.push(...Array.from(doc.querySelectorAll<HTMLElement>('.markdown-preview-sizer')));
+		if (!this.listened.size) out.push(...Array.from(activeDocument.querySelectorAll<HTMLElement>('.markdown-preview-sizer')));
+		return out;
 	}
 
 	/** Drops every collapse after a settings change, so the next click uses the new rule. */
 	reset(): void {
 		this.collapsed.clear();
-		for (const sizer of Array.from(activeDocument.querySelectorAll<HTMLElement>('.markdown-preview-sizer'))) this.apply(sizer);
+		for (const sizer of this.sizers()) this.apply(sizer);
 	}
 
 	/** Drops the collapses of one note, for the restore command. */
 	restore(path: string): void {
 		if (!this.collapsed.get(path)?.size) return;
 		this.collapsed.get(path)!.clear();
-		for (const sizer of Array.from(activeDocument.querySelectorAll<HTMLElement>('.markdown-preview-sizer'))) {
+		for (const sizer of this.sizers()) {
 			if (sizer.getAttribute(PATH_ATTR) === path) this.apply(sizer);
 		}
 	}
@@ -108,11 +135,12 @@ export class ReadingFoldStop {
 	destroy(): void {
 		this.observer?.disconnect();
 		this.observer = null;
-		for (const sizer of Array.from(activeDocument.querySelectorAll<HTMLElement>('.markdown-preview-sizer'))) {
+		for (const sizer of this.sizers()) {
 			for (const section of sizerSections(sizer)) {
 				section.classList.remove(HIDDEN_CLASS);
 				headingOf(section)?.querySelector('.heading-collapse-indicator')?.classList.remove('is-collapsed');
 			}
+			for (const block of Array.from(sizer.querySelectorAll<HTMLElement>(`.${SUFFIX_CLASS}`))) block.remove();
 			sizer.removeAttribute(PATH_ATTR);
 		}
 		this.collapsed.clear();
@@ -138,6 +166,7 @@ export class ReadingFoldStop {
 		section.setAttribute(END_ATTR, String(end));
 		section.setAttribute(PATH_ATTR, path);
 		sizer.setAttribute(PATH_ATTR, path);
+		this.listen(sizer.ownerDocument);
 		this.observe(sizer);
 		// A rerender of one section must not leave a fold open over unseen text.
 		if (changed || this.collapsed.get(path)?.size) this.apply(sizer);
@@ -174,6 +203,7 @@ export class ReadingFoldStop {
 	private apply(sizer: HTMLElement): void {
 		const sections = sizerSections(sizer);
 		for (const section of sections) section.classList.remove(HIDDEN_CLASS);
+		const keepSuffix = new Set<HTMLElement>();
 		const path = sizer.getAttribute(PATH_ATTR) ?? '';
 		const note = this.scans.get(path);
 		const lines = this.collapsed.get(path);
@@ -185,7 +215,10 @@ export class ReadingFoldStop {
 			const start = lineOf(section);
 			if (indicator && start !== null) indicator.classList.toggle('is-collapsed', lines?.has(start) === true);
 		}
-		if (!lines?.size || !note) return;
+		if (!lines?.size || !note) {
+			for (const block of Array.from(sizer.querySelectorAll<HTMLElement>(`.${SUFFIX_CLASS}`))) block.remove();
+			return;
+		}
 		const ranges: ReadingSection[] = sections.map(section => {
 			const start = lineOf(section) ?? -1;
 			const end = Number(section.getAttribute(END_ATTR) ?? NaN);
@@ -195,7 +228,38 @@ export class ReadingFoldStop {
 			const stop = stopFor(line);
 			if (stop === null) continue;
 			for (const index of hiddenSections(ranges, line, stop)) sections[index]?.classList.add(HIDDEN_CLASS);
+			this.showSuffix(sizer, path, line, stop, sections, ranges, note, keepSuffix);
 		}
+		for (const block of Array.from(sizer.querySelectorAll<HTMLElement>(`.${SUFFIX_CLASS}`))) {
+			if (!keepSuffix.has(block)) block.remove();
+		}
+	}
+
+	/**
+	 * A marker can share a rendered block with the text after it when the note has no blank line between
+	 * them. The block hides with the fold, so the text after the marker is rendered again as its own block.
+	 */
+	private showSuffix(sizer: HTMLElement, path: string, headingLine: number, stop: number, sections: readonly HTMLElement[], ranges: readonly ReadingSection[], note: NoteCache, keep: Set<HTMLElement>): void {
+		if (!this.renderer) return;
+		const index = ranges.findIndex(range => range.start > headingLine && range.start < stop && range.end >= stop);
+		const section = sections[index];
+		const end = ranges[index]?.end ?? stop;
+		const markdown = note.text.split('\n').slice(stop + 1, end + 1).join('\n').trim();
+		const host = section?.parentElement;
+		if (!section || !host || markdown === '') return;
+		const key = `${path}|${stop}`;
+		const cache = this.suffix.get(host) ?? new Map<string, { el: HTMLElement; markdown: string }>();
+		this.suffix.set(host, cache);
+		let entry = cache.get(key);
+		if (!entry || entry.markdown !== markdown) {
+			entry = { el: host.ownerDocument.createElement('div'), markdown };
+			entry.el.className = SUFFIX_CLASS;
+			cache.set(key, entry);
+			void this.renderer(markdown, entry.el, path);
+		}
+		// The block belongs right after the hidden section, and comes back if Obsidian rerenders around it.
+		if (entry.el.previousElementSibling !== section) section.after(entry.el);
+		keep.add(entry.el);
 	}
 
 	private onClick(event: MouseEvent): void {
@@ -228,6 +292,6 @@ export class ReadingFoldStop {
 }
 
 /** Reading-mode Fold Stop for one plugin instance. */
-export function readingFoldStop(getConfig: (path: string) => FoldStopConfig): ReadingFoldStop {
-	return new ReadingFoldStop(getConfig);
+export function readingFoldStop(getConfig: (path: string) => FoldStopConfig, renderer?: SuffixRenderer): ReadingFoldStop {
+	return new ReadingFoldStop(getConfig, renderer);
 }

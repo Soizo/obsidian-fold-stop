@@ -103,21 +103,26 @@ function hidden(sizer: HTMLElement): number[] {
 
 type Post = (el: HTMLElement, ctx: never) => void;
 
+const DEFAULT_SECTIONS = [
+	{ start: 0, end: 0, html: '<h2>Plan<span class="heading-collapse-indicator collapse-icon"></span></h2>' },
+	{ start: 1, end: 1, html: '<p>Body line</p>' },
+	{ start: 4, end: 4, html: '<p>Tail line</p>' },
+];
+
 /** A reading view with one H2, a body paragraph and a tail paragraph, and the post processor. */
-function setup(config: FoldStopConfig = CONFIG): { reading: ReadingFoldStop; sizer: HTMLElement; arrow: HTMLElement; post: Post } {
+function setup(
+	config: FoldStopConfig = CONFIG,
+	sections = DEFAULT_SECTIONS,
+): { reading: ReadingFoldStop; sizer: HTMLElement; arrow: HTMLElement; post: Post } {
 	let post: Post | null = null;
-	const reading = new ReadingFoldStop(() => config);
+	const reading = new ReadingFoldStop(() => config, async (markdown, el) => { el.textContent = markdown; });
 	reading.register({
 		registerMarkdownPostProcessor: (cb: Post) => { post = cb; },
 		registerDomEvent: (target: EventTarget, type: string, cb: EventListener, options?: AddEventListenerOptions) => target.addEventListener(type, cb, options),
 		register: () => {},
 	} as never);
 	instances.push(reading);
-	const sizer = render([
-		{ start: 0, end: 0, html: '<h2>Plan<span class="heading-collapse-indicator collapse-icon"></span></h2>' },
-		{ start: 1, end: 1, html: '<p>Body line</p>' },
-		{ start: 4, end: 4, html: '<p>Tail line</p>' },
-	]);
+	const sizer = render(sections);
 	return { reading, sizer, arrow: indicator(sizer, 0), post: (el, ctx) => post?.(el, ctx) };
 }
 
@@ -150,6 +155,22 @@ describe('reading mode fold arrow', () => {
 		const event = click(arrow);
 		expect(event.defaultPrevented).toBe(false);
 		expect(hidden(sizer)).toEqual([]);
+	});
+
+	it('renders the text after a marker that shares a block with the marker', () => {
+		// No blank lines: the marker is inside the same rendered paragraph as the text after it.
+		const { reading, sizer, arrow, post } = setup(CONFIG, [
+			{ start: 0, end: 0, html: '<h2>Plan<span class="heading-collapse-indicator collapse-icon"></span></h2>' },
+			{ start: 1, end: 4, html: '<p>Body line<br>More line<br>Tail line</p>' },
+		]);
+		scan(sizer, post, '## Plan\nBody line\nMore line\n%% fold-stop %%\nTail line\n');
+		click(arrow);
+		expect(hidden(sizer)).toEqual([1]);
+		const suffix = sizer.querySelector('.fold-stop-suffix');
+		expect(suffix?.textContent).toBe('Tail line');
+		expect(suffix?.previousElementSibling).toBe(sizer.children[1]);
+		reading.restore('A.md');
+		expect(sizer.querySelector('.fold-stop-suffix')).toBeNull();
 	});
 
 	it('drops the fold on restore', () => {

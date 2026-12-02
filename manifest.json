@@ -1,7 +1,7 @@
 {
 	"id": "obsidian-fold-stop",
 	"name": "Fold Stop",
-	"version": "1.6.0",
+	"version": "1.6.1",
 	"minAppVersion": "1.13.4",
 	"description": "Stop heading folds at a horizontal rule or a fold-stop marker, so the next section stays visible. Fold headings in Live Preview, Source mode and reading mode without hiding the sections after the boundary.",
 	"author": "soizo",

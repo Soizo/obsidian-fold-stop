@@ -55,6 +55,8 @@ Reading mode folds a heading by hiding every block until the next heading of the
 
 Only headings with a boundary change: a heading with no rule, marker or equal-level heading after it keeps the built-in reading-mode fold.
 
+Text after a marker stays visible even when the note has no blank line between them. Reading mode cannot split one rendered paragraph, so in that case it draws the text after the marker as its own block.
+
 ### End markers
 
 To end a section without a divider line, add the comment line `%% fold-stop %%`. The heading fold stops before it, and the text after it stays visible. `%% fold-stop 4 %%` ends only the folds of level 4 headings and deeper, so a parent H3 folds past it. A marker counts only on its own top-level line, not in code, lists, quotes or an open comment.

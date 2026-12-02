@@ -53,6 +53,24 @@ it('shows the free controls and the free folder rule controls in the settings de
  expect(names.some(name => name.includes('Pro'))).toBe(false);
 });
 
+it('links to the plugin repository from a GitHub row with no description', () => {
+ const app = App.createConfigured__({ files: { 'A.md': '# A' } });
+ const plugin = new HrFoldStopPlugin(app as never, manifest as never);
+ const tab = new HrFoldStopSettingTab(app as never, plugin);
+ const row = tab.getSettingDefinitions().find(item => 'name' in item && item.name === 'GitHub');
+ if (!row || !('render' in row) || !row.render) throw new Error('Missing GitHub row');
+ const setting = new Setting(document.createElement('div'));
+ row.render(setting, {} as never);
+ // Obsidian always draws the description element; it must stay empty.
+ expect(setting.settingEl.querySelector('.setting-item-description')?.textContent ?? '').toBe('');
+ const button = setting.settingEl.querySelector('button');
+ expect(button?.textContent).toBe('open in browser');
+ const open = vi.spyOn(window, 'open').mockReturnValue(null);
+ button?.click();
+ expect(open).toHaveBeenCalledWith('https://github.com/soizo/obsidian-fold-stop', '_blank');
+ open.mockRestore();
+});
+
 it('updates the effective rule row after a folder path changes', () => {
  const app = App.createConfigured__({ files: { 'Archive/A.md': '# A' } });
  vi.spyOn(app.workspace, 'getActiveFile').mockReturnValue({ path: 'Archive/A.md' } as never);

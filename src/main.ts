@@ -2,9 +2,7 @@ import { Notice, Plugin, type TFile } from 'obsidian';
 import type { EditorView } from '@codemirror/view';
 import { DEFAULT_SETTINGS, HrFoldStopSettingTab, effectiveRuleOf, normalizeSettings, type HrFoldStopSettings } from './settings';
 import { expandFolds, foldStopExtension, notePathOf } from './extension';
-import { setupHello } from './hello/index';
 import { readingFoldStop } from './reading';
-import WHATS_NEW from './whats-new.json';
 
 export default class HrFoldStopPlugin extends Plugin {
 	settings: HrFoldStopSettings = { ...DEFAULT_SETTINGS };
@@ -15,8 +13,6 @@ export default class HrFoldStopPlugin extends Plugin {
 	readonly reading = readingFoldStop(path => this.editorConfig(path));
 
 	async onload(): Promise<void> {
-		// First: "What's new" reads its state before the settings load (packages/hello). It does not wait.
-		setupHello(this, WHATS_NEW);
 		await this.loadSettings();
 		this.settingTab = new HrFoldStopSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);

@@ -1,5 +1,13 @@
 # obsidian-fold-stop
 
+## 1.4.1
+
+### Patch Changes
+
+- The plugin author is soizo, with a link to the fork.
+- Remove the What's new tab, its command and its setting. Enabling the plugin opens no extra page.
+- Replace the NoteMods card with a GitHub row that opens this plugin's repository in the browser.
+
 ## 1.4.0
 
 ### Minor Changes

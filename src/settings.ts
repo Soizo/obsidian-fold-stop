@@ -2,7 +2,9 @@
 import { PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
 import { effectiveRuleForPath, normalizeFolders, type EffectiveRule, type FolderRuleEntry } from './rules';
 import type HrFoldStopPlugin from './main';
-import { helloSettingItems } from './hello/settings';
+
+/** The plugin repository, for the GitHub row of the settings tab. */
+export const REPO_URL = 'https://github.com/soizo/obsidian-fold-stop';
 
 export interface HrFoldStopSettings {
 	/** Fold Stop on for the whole vault. */
@@ -42,6 +44,18 @@ export function effectiveRuleOf(settings: HrFoldStopSettings): EffectiveRule {
 	};
 }
 
+/** The GitHub row: the repository title and a button, with no description. */
+export function githubSettingItem(): SettingDefinitionItem {
+	return {
+		name: 'GitHub',
+		render: setting => {
+			setting.addButton(button => button.setButtonText('open in browser').onClick(() => {
+				window.open(REPO_URL, '_blank');
+			}));
+		},
+	};
+}
+
 /** One line of text for the effective-rule panel. */
 export function describeRule(active: boolean, source: string, folder: string | null): string {
 	const place = source === 'note' ? 'the note property' : source === 'folder' && folder ? `folder ${folder}` : 'the vault toggle';
@@ -58,8 +72,8 @@ export class HrFoldStopSettingTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
-		// The product rows, then the "More from NoteMods" card (packages/hello).
-		return [...this.productSettingDefinitions(), ...helloSettingItems()];
+		// The settings, then the link to this plugin's repository.
+		return [...this.productSettingDefinitions(), githubSettingItem()];
 	}
 
 	productSettingDefinitions(): SettingDefinitionItem[] {

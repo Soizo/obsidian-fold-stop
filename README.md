@@ -99,7 +99,7 @@ To go back to normal folding in one note, run `Restore normal folding in this no
 
 ## Settings
 
-After a minor or major update, this plugin opens one What's new tab in the background. The tab and settings card suggest other NoteMods plugins and Zovo Chat and link to notemods.com for feedback ([privacy](https://notemods.com/privacy/)). The tab sends no data. Turn the tab off in Settings.
+The settings tab ends with a GitHub row. Select `open in browser` to open this plugin's repository at [github.com/soizo/obsidian-fold-stop](https://github.com/soizo/obsidian-fold-stop). The plugin sends nothing.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -108,6 +108,7 @@ After a minor or major update, this plugin opens one What's new tab in the backg
 | Folder rules | Empty | Folder paths with Fold Stop on or off. The longest matching path decides. |
 | Override property | `fold-stop` | A Boolean note property that overrides the folder rule. |
 | Effective rule panel | Shown | Shows the rule that the active note uses and its source. |
+| GitHub | — | Opens the plugin repository in the browser. |
 
 Every setting is available without an account. Select Add folder, enter a path relative to the vault root, then use the toggle for that row. Use Remove to delete the rule. Folder paths are case sensitive.
 

@@ -90,6 +90,16 @@ describe(`${pluginId} reading mode`, function () {
 		expect(open.tail).toBe(true);
 	});
 
+	it('keeps the text after a marker that stands in its own block', async () => {
+		// The documented shape: a blank line after the marker, so the text after it is its own block.
+		await openReading('Reading blank line.md', '## Plan\nBody line\n%% fold-stop %%\n\nTail line\n');
+		await fold();
+		const folded = await state();
+		expect(folded.hidden).toBe(1);
+		expect(folded.body).toBe(false);
+		expect(folded.tail).toBe(true);
+	});
+
 	it('stops a heading fold at a rule and keeps the rule and the next heading', async () => {
 		await openReading('Reading rule.md', RULE);
 		await fold();

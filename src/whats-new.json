@@ -1,9 +1,12 @@
 {
-	"id": "hr-fold-stop",
+	"id": "obsidian-fold-stop",
 	"name": "Fold Stop",
-	"version": "1.2.6",
+	"version": "1.3.1",
 	"changes": [
-		"The Pro notice of Fold Stop now says that one payment turns on Pro in every NoteMods plugin."
+		"Every feature is now free: folder rules, the note override property and the effective rule panel need no sponsorship.",
+		"The plugin no longer signs in to GitHub or makes network requests.",
+		"The plugin id is now obsidian-fold-stop, so the install folder is .obsidian/plugins/obsidian-fold-stop.",
+		"The release ships readable main.js instead of minified code."
 	],
 	"tip": "Run Restore normal folding in this note to unfold the active note and use normal folding again.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. Fold Stop is one of over 100 small plugins that I make. Thank you for keeping it in your editor.",

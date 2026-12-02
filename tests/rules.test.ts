@@ -1,4 +1,4 @@
-// Tests for the Pro folder rules and the note override (pure logic).
+// Tests for the folder rules and the note override (pure logic).
 import { describe, expect, it } from 'vitest';
 import { effectiveRuleForPath, normalizeFolders } from '../src/rules';
 

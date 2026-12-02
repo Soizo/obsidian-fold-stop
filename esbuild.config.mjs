@@ -38,7 +38,8 @@ const context = await esbuild.context({
 	sourcemap: prod ? false : 'inline',
 	treeShaking: true,
 	outfile: 'main.js',
-	minify: prod,
+	// Readable output on purpose: the release ships the same code a reader can inspect.
+	minify: false,
 });
 
 if (prod) {

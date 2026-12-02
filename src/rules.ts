@@ -1,4 +1,4 @@
-// Pro rule wiring for Fold Stop. Folder path rules turn the boundary behavior on or off for a
+// Folder rule wiring for Fold Stop. Folder path rules turn the boundary behavior on or off for a
 // folder (the longest matching path wins). A note property overrides both folder rules.
 // Pure functions; the Obsidian side reads the property through MetadataCache.getFileCache.
 /** One saved folder rule. Longest matching `folder` path wins. */
@@ -16,9 +16,9 @@ export interface FolderRuleEntry {
 export interface EffectiveRule {
 	/** The vault toggle. Folder rules can turn Fold Stop off for a folder. */
 	vaultEnabled: boolean;
-	/** Folder rules from settings (Pro). Empty when not Pro or none saved. */
+	/** Folder rules from settings. Empty when none are saved. */
 	folders: FolderRuleEntry[];
-	/** The note property name that overrides a folder rule (Pro). Empty = no override allowed. */
+	/** The note property name that overrides a folder rule. Empty = no override. */
 	overrideProperty: string;
 }
 

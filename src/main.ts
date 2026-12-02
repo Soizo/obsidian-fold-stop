@@ -1,35 +1,21 @@
 import { Notice, Plugin, type TFile } from 'obsidian';
 import type { EditorView } from '@codemirror/view';
-import type { SponsorsManager } from './license/index';
-import { createGitHubSponsors } from './license/github-obsidian';
-import { PRO_FOLDERS, PRO_OVERRIDE, SPONSORS, bindPro, isPro, onProChange, proNotice, resetPro } from './pro';
 import { DEFAULT_SETTINGS, HrFoldStopSettingTab, effectiveRuleOf, normalizeSettings, type HrFoldStopSettings } from './settings';
 import { expandFolds, foldStopExtension, notePathOf } from './extension';
 import { setupHello } from './hello/index';
 import WHATS_NEW from './whats-new.json';
 
-/** How often to ask the license state whether a check is due. It sends a request only when signed in and due (7 days). */
-const PRO_TICK_MS = 6 * 60 * 60 * 1000;
-
 export default class HrFoldStopPlugin extends Plugin {
 	settings: HrFoldStopSettings = { ...DEFAULT_SETTINGS };
-	/** GitHub Sponsors Pro state. Created in onload; null before that. */
-	pro: SponsorsManager | null = null;
 	readonly editorViews = new Set<EditorView>();
 	private readonly noteOverrides = new Map<string, boolean | undefined>();
 	readonly restoredNotes = new Set<string>();
 	private settingTab: HrFoldStopSettingTab | null = null;
-	private removeProListener: (() => void) | null = null;
 
 	async onload(): Promise<void> {
 		// First: "What's new" reads its state before the settings load (packages/hello). It does not wait.
 		setupHello(this, WHATS_NEW);
 		await this.loadSettings();
-		// No request here: a request needs a GitHub sign in first (Settings, Pro, Sign in with GitHub).
-		const pro = createGitHubSponsors(this.app, this.manifest.id, SPONSORS, this);
-		pro.init();
-		this.pro = pro;
-		bindPro(pro);
 		this.settingTab = new HrFoldStopSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
 
@@ -39,15 +25,6 @@ export default class HrFoldStopPlugin extends Plugin {
 		this.registerEditorExtension(foldStopExtension((path) => this.editorConfig(path), this.editorViews));
 		// Registered cleanup runs before the editor extension is removed.
 		this.register(() => this.reconfigure());
-
-		// Each check and each failed retry calls the listener, also with no change. Expand folds only when Pro changes.
-		let wasPro = isPro();
-		this.removeProListener = onProChange(() => {
-			const nowPro = isPro();
-			if (nowPro !== wasPro) this.reconfigure();
-			wasPro = nowPro;
-			this.settingTab?.update();
-		});
 
 		this.addCommand({
 			id: 'restore-normal-folding',
@@ -100,18 +77,10 @@ export default class HrFoldStopPlugin extends Plugin {
 			this.noteOverrides.delete(oldPath);
 		}));
 		this.registerEvent(this.app.workspace.on('file-open', () => this.settingTab?.refreshEffectiveRule()));
-
-		this.app.workspace.onLayoutReady(() => {
-			void pro.refresh();
-			this.registerInterval(window.setInterval(() => void pro.refresh(), PRO_TICK_MS));
-		});
 	}
 
 	onunload(): void {
-		this.removeProListener?.();
-		this.removeProListener = null;
 		for (const view of this.editorViews) expandFolds(view);
-		resetPro();
 	}
 
 	/** Read the current settings for this editor. */
@@ -126,9 +95,9 @@ export default class HrFoldStopPlugin extends Plugin {
 		};
 	}
 
-	/** Pro note override: true, false, or undefined when the note has no valid value. */
+	/** Note override: true, false, or undefined when the note has no valid value. */
 	noteOverrideFor(path: string): boolean | undefined {
-		if (!isPro() || !this.settings.overrideProperty) return undefined;
+		if (!this.settings.overrideProperty) return undefined;
 		const file = this.app.vault.getFileByPath(path);
 		if (!file) return undefined;
 		const cache = this.app.metadataCache.getFileCache(file);
@@ -137,12 +106,8 @@ export default class HrFoldStopPlugin extends Plugin {
 		return typeof value === 'boolean' ? value : undefined;
 	}
 
-	/** Pro: toggles or creates a folder rule for one vault folder. Returns the new enabled state, or null when blocked. */
+	/** Toggles or creates a folder rule for one vault folder. Returns the new enabled state, or null when blocked. */
 	async toggleFolderRule(folderPath: string): Promise<boolean | null> {
-		if (!isPro()) {
-			proNotice(PRO_FOLDERS, 'folder-rules');
-			return null;
-		}
 		const folder = folderPath.trim().replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
 		if (!folder) return null;
 		const existing = this.settings.folders.find((rule) => rule.folder === folder);
@@ -155,12 +120,8 @@ export default class HrFoldStopPlugin extends Plugin {
 		return next;
 	}
 
-	/** Pro: toggles the boolean override property on a note's frontmatter. Returns the new boolean value, or null when blocked. */
+	/** Toggles the boolean override property on a note's frontmatter. Returns the new boolean value, or null when blocked. */
 	async toggleNoteOverride(file: TFile): Promise<boolean | null> {
-		if (!isPro()) {
-			proNotice(PRO_OVERRIDE, 'note-override');
-			return null;
-		}
 		const prop = this.settings.overrideProperty.trim() || 'fold-stop';
 		const current = this.noteOverrideFor(file.path);
 		const next = current === undefined ? !this.settings.enabled : !current;

@@ -1,4 +1,18 @@
-# hr-fold-stop
+# obsidian-fold-stop
+
+## 1.3.1
+
+### Patch Changes
+
+- The plugin id and the install folder are now `obsidian-fold-stop`; rename `.obsidian/plugins/hr-fold-stop` to keep saved settings.
+- Ship a readable, unminified `main.js`.
+
+## 1.3.0
+
+### Minor Changes
+
+- Every feature is free: folder rules, the override property and the effective rule panel no longer need a sponsorship.
+- Remove the Pro UI, the GitHub account sign-in and the sponsorship check. The plugin makes no network requests.
 
 ## 1.2.4
 

@@ -6,7 +6,6 @@ import type { EditorView } from '@codemirror/view';
 import { editorInfoField, type Command } from 'obsidian';
 import { App } from 'obsidian-test-mocks/obsidian';
 import HrFoldStopPlugin from '../src/main';
-import { resetPro } from '../src/pro';
 import manifest from '../manifest.json';
 
 vi.mock('obsidian', async () => {
@@ -15,7 +14,7 @@ vi.mock('obsidian', async () => {
 	return { ...original, editorInfoField: StateField.define({ create: () => ({ file: { path: '' } }), update: value => value }) };
 });
 
-afterEach(() => { resetPro(); vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); });
 
 /** A view stand-in with one fold in the note at `path`. */
 function foldedView(path: string): EditorView {
@@ -32,15 +31,6 @@ async function loaded(files: Record<string, string> = { 'A.md': '# A', 'B.md': '
 	await plugin.onload();
 	return { app, plugin, commands };
 }
-
-it('keeps folds when a sponsorship check ends with the same Pro state', async () => {
-	const { plugin } = await loaded();
-	const view = foldedView('A.md');
-	plugin.editorViews.add(view);
-	// A check, a failed retry or sign out saves the state and calls each listener, also when Pro did not change.
-	plugin.pro!.signOut();
-	expect(foldedRanges(view.state).size).toBe(1);
-});
 
 it('the restore command expands only the views of its own note', async () => {
 	const { plugin, commands } = await loaded();

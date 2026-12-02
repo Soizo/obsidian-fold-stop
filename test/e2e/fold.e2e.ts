@@ -7,24 +7,17 @@ import type { HrFoldStopSettings } from '../../src/settings';
 interface TestPlugin {
  settings: HrFoldStopSettings;
  editorViews: Set<EditorView>;
- pro: { signOut(): void; opts: { http: unknown }; refreshNow(): Promise<void> };
  saveSettings(): Promise<void>;
  noteOverrideFor(path: string): boolean | undefined;
 }
 const TEXT = '# Head\nBody line\n\n---\nTail line\n# End\nEnd body\n';
 
-async function configure(saved: Partial<HrFoldStopSettings> = {}, paid = false): Promise<void> {
- await browser.executeObsidian(async ({ app }, id, settings, pro) => {
+async function configure(saved: Partial<HrFoldStopSettings> = {}): Promise<void> {
+ await browser.executeObsidian(async ({ app }, id, settings) => {
   const p = (app as unknown as { plugins: { plugins: Record<string, TestPlugin> } }).plugins.plugins[id]!;
-  p.pro.signOut();
   p.settings = { enabled: true, endMarkers: true, folders: [], overrideProperty: 'fold-stop', ...settings };
   await p.saveSettings();
-  if (pro) {
-   p.pro.opts.http = () => Promise.resolve({ status: 200, json: { data: { viewer: { login: 'demo-reader' }, user: { sponsorshipForViewerAsSponsor: { isActive: true, isOneTimePayment: false, tier: { name: '$5 a month', monthlyPriceInCents: 500 } } } } } });
-   app.secretStorage.setSecret(`${id}-github-token`, 'gho_' + '0'.repeat(36));
-   await p.pro.refreshNow();
-  }
- }, pluginId, saved, paid);
+ }, pluginId, saved);
 }
 
 let noteCount = 0;
@@ -105,17 +98,17 @@ describe(`${pluginId} native folding`, function () {
   expect((await snapshot())?.hidden).toEqual([]); await fold(); expect((await waitFold()).hidden[0]).toContain('Tail');
   await configure(); await fold(); expect((await waitFold()).hidden[0]).not.toContain('Tail');
  });
- it('ignores paid folder rules without a sponsor', async () => {
-  await configure({ folders: [{ folder: 'Archive', enabled: false }] }); await expectCustom(TEXT, 0, true, 'Archive/Free.md');
+ it('applies a folder rule without an account', async () => {
+  await configure({ folders: [{ folder: 'Archive', enabled: false }] });
+  await open(TEXT, true, 'Archive/Free.md'); await fold();
+  expect((await waitFold()).hidden[0]).toContain('Tail');
  });
- it('uses the longest Pro folder path and Boolean note override', async () => {
-  await configure({ folders: [{ folder: 'Archive', enabled: false }, { folder: 'Archive/Active', enabled: true }] }, true);
+ it('uses the longest folder path and Boolean note override', async () => {
+  await configure({ folders: [{ folder: 'Archive', enabled: false }, { folder: 'Archive/Active', enabled: true }] });
   await expectCustom(TEXT, 0, true, 'Archive/Active/A.md'); await open(TEXT, true, 'Archive/B.md'); await fold(); expect((await waitFold()).hidden[0]).toContain('Tail');
   await open('---\nfold-stop: true\n---\n' + TEXT, true, 'Archive/Override.md');
   await browser.waitUntil(async () => browser.executeObsidian(({ app }, id) => (app as unknown as { plugins: { plugins: Record<string, TestPlugin> } }).plugins.plugins[id]!.noteOverrideFor('Archive/Override.md') === true, pluginId), { timeout: 15000 });
   await fold(3); expect((await waitFold()).hidden[0]).not.toContain('Tail');
-  await browser.executeObsidian(({ app }, id) => (app as unknown as { plugins: { plugins: Record<string, TestPlugin> } }).plugins.plugins[id]!.pro.signOut(), pluginId);
-  expect((await snapshot())?.hidden).toEqual([]); await fold(3); expect((await waitFold()).hidden[0]).not.toContain('Tail');
  });
  it('maps a folded range when text is inserted before its heading', async () => {
   await expectCustom();

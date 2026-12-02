@@ -1,7 +1,7 @@
 {
 	"id": "hr-fold-stop",
 	"name": "Fold Stop",
-	"version": "1.2.5",
+	"version": "1.2.6",
 	"minAppVersion": "1.13.4",
 	"description": "Stop heading folds at a horizontal rule, so the next section stays visible. Fold headings in Live Preview and Source mode without hiding the sections after the rule.",
 	"author": "Michael Lip",

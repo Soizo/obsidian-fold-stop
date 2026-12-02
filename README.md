@@ -119,13 +119,16 @@ The fold stops at the first one. The text between the two rules stays visible.
 
 Edits inside hidden text can expand a fold through the normal editor behavior. Fold again to use the current boundary.
 
-### What did you not test?
+## NoteMods Pro
 
-- Fold behavior with nested callouts and quotes that contain rules. Unit tests cover the scanner, but no screenshot test covers a callout with a rule inside.
-- Linux and Windows app runs, and custom themes.
-- The mobile app. The plugin uses no desktop-only API, but the automated tests run on desktop only.
-- Pro folder rules against a real GitHub sponsorship. The tests mock the GitHub answer.
-- Competition with other folding plugins. Two plugins that control folding may fight for the fold ranges.
+One sponsorship unlocks Pro in this plugin and across the full NoteMods collection. Lock in the $15 lifetime tier on [GitHub Sponsors](https://github.com/sponsors/theluckystrike) before December 31, when the lifetime price moves from $15 to $29.
+
+| Plan | Price | Included |
+| --- | --- | --- |
+| Free | $0 | Core features with no account required |
+| NoteMods Pro | $5 monthly or $15 lifetime through Dec 31 ($29 after) | All Pro features in this plugin and every NoteMods plugin |
+
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
 
 ## Payment, account and network
 

@@ -1,5 +1,12 @@
 # obsidian-fold-stop
 
+## 1.4.0
+
+### Minor Changes
+
+- Fold Stop works in reading mode. The fold arrow on a heading hides the blocks up to the first top-level rule or `%% fold-stop %%` marker, so the rule, the marker and the text after it stay visible. A heading without a boundary keeps the built-in reading-mode fold.
+- The two settings and the `Restore normal folding in this note` command apply to reading mode as well.
+
 ## 1.3.1
 
 ### Patch Changes

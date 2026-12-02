@@ -2,7 +2,7 @@
 
 Stop heading folds at horizontal rules so the next section stays visible.
 
-Fold Stop keeps the section after a divider visible when you fold its heading. It uses Obsidian's editor fold controls in Live Preview and Source mode. Folding changes the view, not the saved note text.
+Fold Stop keeps the section after a divider visible when you fold its heading. It works in Live Preview, Source mode and reading mode, and uses Obsidian's own fold controls, so folding changes the view and not the saved note text.
 
 This is a fork of [the original Fold Stop](https://github.com/theluckystrike/hr-fold-stop) with every feature free: no account, no sponsorship and no network requests.
 
@@ -49,6 +49,12 @@ A Setext heading underline is part of that heading, not a rule. A later top-leve
 
 <img src="docs/fold-code.png" width="720" alt="A note with a code fence and a rule. The fold stops at the real rule only.">
 
+### Reading mode
+
+Reading mode folds a heading by hiding every block until the next heading of the same or a higher level. Fold Stop moves that stop to the first top-level rule or `%% fold-stop %%` marker instead, so the rule, the marker and the text after it stay visible. Select the fold arrow next to the heading as usual, and select it again to unfold. The two settings below apply to reading mode as well, and `Restore normal folding in this note` also drops the reading-mode fold.
+
+Only headings with a boundary change: a heading with no rule, marker or equal-level heading after it keeps the built-in reading-mode fold.
+
 ### End markers
 
 To end a section without a divider line, add the comment line `%% fold-stop %%`. The heading fold stops before it, and the text after it stays visible. `%% fold-stop 4 %%` ends only the folds of level 4 headings and deeper, so a parent H3 folds past it. A marker counts only on its own top-level line, not in code, lists, quotes or an open comment.
@@ -86,6 +92,8 @@ Fold Stop needs Obsidian 1.13.4 or later. The plugin saves folding settings in t
 2. Select the fold arrow next to the heading, or put the cursor in the heading and run `Toggle fold on the current line` from the command palette.
 3. The body of the heading hides. The rule and the text after it stay visible.
 4. Select the fold arrow again to unfold.
+
+In reading mode, select the fold arrow next to the heading. The same boundary applies, so the rule and the text after it stay visible. Read [Reading mode](#reading-mode) for the details.
 
 To go back to normal folding in one note, run `Restore normal folding in this note` from the command palette. Change the default vault rule in Settings, then Fold Stop.
 

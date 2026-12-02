@@ -20,3 +20,8 @@
 	flex-wrap: wrap;
 	justify-content: flex-start;
 }
+
+/* Reading mode: the sections a Fold Stop heading fold hides. */
+.markdown-preview-view .fold-stop-hidden {
+	display: none;
+}

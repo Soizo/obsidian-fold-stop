@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import { DEFAULT_SETTINGS, HrFoldStopSettingTab, effectiveRuleOf, normalizeSettings, type HrFoldStopSettings } from './settings';
 import { expandFolds, foldStopExtension, notePathOf } from './extension';
 import { setupHello } from './hello/index';
+import { readingFoldStop } from './reading';
 import WHATS_NEW from './whats-new.json';
 
 export default class HrFoldStopPlugin extends Plugin {
@@ -11,6 +12,7 @@ export default class HrFoldStopPlugin extends Plugin {
 	private readonly noteOverrides = new Map<string, boolean | undefined>();
 	readonly restoredNotes = new Set<string>();
 	private settingTab: HrFoldStopSettingTab | null = null;
+	readonly reading = readingFoldStop(path => this.editorConfig(path));
 
 	async onload(): Promise<void> {
 		// First: "What's new" reads its state before the settings load (packages/hello). It does not wait.
@@ -25,6 +27,7 @@ export default class HrFoldStopPlugin extends Plugin {
 		this.registerEditorExtension(foldStopExtension((path) => this.editorConfig(path), this.editorViews));
 		// Registered cleanup runs before the editor extension is removed.
 		this.register(() => this.reconfigure());
+		this.reading.register(this);
 
 		this.addCommand({
 			id: 'restore-normal-folding',
@@ -36,6 +39,7 @@ export default class HrFoldStopPlugin extends Plugin {
 					this.restoredNotes.add(path);
 					// Other panes of this note only. Folds in other notes stay.
 					for (const view of this.editorViews) if (notePathOf(view.state) === path) expandFolds(view);
+					this.reading.restore(path);
 				}
 				new Notice('Normal folding for this note until settings change or the plugin reloads.');
 			},
@@ -138,6 +142,7 @@ export default class HrFoldStopPlugin extends Plugin {
 	/** Expand stored ranges before the next fold uses the new rule. */
 	reconfigure(): void {
 		for (const view of this.editorViews) expandFolds(view);
+		this.reading.reset();
 	}
 
 	async loadSettings(): Promise<void> {

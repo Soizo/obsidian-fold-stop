@@ -1,11 +1,5 @@
 # obsidian-fold-stop
 
-## 1.6.1
-
-### Patch Changes
-
-- Reading mode no longer hides the text after a `%% fold-stop %%` line when the note has no blank lines around the marker. The marker then shares one rendered paragraph with that text; the plugin draws the text after the marker as its own block, so the fold stops at the marker as it does in the editor.
-
 ## 1.6.0
 
 ### Minor Changes

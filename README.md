@@ -146,20 +146,6 @@ The fold stops at the first one. The text between the two rules stays visible.
 
 Edits inside hidden text can expand a fold through the normal editor behavior. Fold again to use the current boundary.
 
-## Free features and network
-
-Every feature is free in this fork. There is no paid tier, no sign-in and no license check, so the plugin makes no network requests at all. It sends no note content, file names or other vault data, and it has no telemetry. Your notes stay readable and editable whether the plugin is on or off.
-
-The original plugin is by Michael Lip, at [theluckystrike/hr-fold-stop](https://github.com/theluckystrike/hr-fold-stop).
-
-## Support
-
-Report a bug or ask for a feature in the issue tracker of this repository. The original plugin lives at [theluckystrike/hr-fold-stop](https://github.com/theluckystrike/hr-fold-stop).
-
 ## License
 
 MIT. The bundled Lezer Markdown parser also uses MIT; see THIRD_PARTY_NOTICES.md.
-
-## Community
-
-Questions, bugs or plugin ideas? Talk to me and other Obsidian users in [Zovo Chat](https://t.me/+k2MM-BIc7SQ5OWM0) on Telegram. It has a topic for these plugins. You can also open an issue here.

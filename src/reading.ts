@@ -24,10 +24,10 @@ export interface ReadingSection {
 }
 
 /** Line index of the boundary after the heading, or null when there is none. */
-export function readingStopLine(scan: ScanLine[], headingLine: number, endMarkers: boolean, rules = true): number | null {
+export function readingStopLine(scan: ScanLine[], headingLine: number, endMarkers: boolean, rules = true, marker = 'fold-stop'): number | null {
 	const line = scan[headingLine];
 	if (!line || line.kind !== 'heading') return null;
-	return foldStopLine(scan, headingLine, line.level, endMarkers, rules);
+	return foldStopLine(scan, headingLine, line.level, endMarkers, rules, marker);
 }
 
 /**
@@ -179,7 +179,7 @@ export class ReadingFoldStop {
 		const lines = this.collapsed.get(path);
 		const config = path ? this.getConfig(path) : null;
 		const active = !!config && config.enabled && effectiveRuleForPath(config.rule, path, config.noteOverride).active;
-		const stopFor = (line: number): number | null => (active && config && note ? readingStopLine(note.scan, line, config.endMarkers, config.rules) : null);
+		const stopFor = (line: number): number | null => (active && config && note ? readingStopLine(note.scan, line, config.endMarkers, config.rules, config.marker) : null);
 		for (const section of sections) {
 			const indicator = headingOf(section)?.querySelector('.heading-collapse-indicator');
 			const start = lineOf(section);
@@ -213,7 +213,7 @@ export class ReadingFoldStop {
 		if (!section || !sizer || !path || start === null || !note) return;
 		const config = this.getConfig(path);
 		if (!config.enabled || !effectiveRuleForPath(config.rule, path, config.noteOverride).active) return;
-		const stop = readingStopLine(note.scan, start, config.endMarkers, config.rules);
+		const stop = readingStopLine(note.scan, start, config.endMarkers, config.rules, config.marker);
 		if (stop === null) return;
 		// The built-in fold is open: its sections contain no marker of ours, so leave it alone.
 		if (section.classList.contains('is-collapsed')) return;

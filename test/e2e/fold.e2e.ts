@@ -15,7 +15,7 @@ const TEXT = '# Head\nBody line\n\n---\nTail line\n# End\nEnd body\n';
 async function configure(saved: Partial<HrFoldStopSettings> = {}): Promise<void> {
  await browser.executeObsidian(async ({ app }, id, settings) => {
   const p = (app as unknown as { plugins: { plugins: Record<string, TestPlugin> } }).plugins.plugins[id]!;
-  p.settings = { enabled: true, rules: true, endMarkers: true, folders: [], overrideProperty: 'fold-stop', ...settings };
+  p.settings = { enabled: true, rules: true, endMarkers: true, marker: 'fold-stop', folders: [], overrideProperty: 'fold-stop', ...settings };
   await p.saveSettings();
  }, pluginId, saved);
 }
@@ -157,6 +157,12 @@ describe(`${pluginId} end markers`, function () {
  beforeEach(async () => configure());
  after(async () => configure());
  for (const source of [true, false]) {
+  it(`uses a custom marker word in ${source ? 'Source' : 'Live Preview'} mode`, async () => {
+   await configure({ marker: 'fold' });
+   const path = `Custom marker ${source ? 'Source' : 'Live Preview'}.md`;
+   await expectCustom('# Head\nBody line\n\n%% fold %%\nTail line\n', 0, source, path);
+   await configure();
+  });
   it(`stops before an end marker in ${source ? 'Source' : 'Live Preview'} mode and keeps the saved text`, async () => {
    const path = `Marker ${source ? 'Source' : 'Live Preview'}.md`;
    await expectCustom(MARKER, 0, source, path);

@@ -12,7 +12,7 @@ vi.mock('obsidian', async () => {
  return { ...original, editorInfoField: StateField.define({ create: () => ({ file: { path: 'A.md' } }), update: value => value }) };
 });
 
-const CONFIG: FoldStopConfig = { enabled: true, rules: true, endMarkers: true, rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
+const CONFIG: FoldStopConfig = { enabled: true, rules: true, endMarkers: true, marker: 'fold-stop', rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
 const DOC = '# A\nBody\n\n%% fold-stop %%\nTail';
 const make = (doc: string, config: Partial<FoldStopConfig> = {}) =>
  EditorState.create({ doc, extensions: [editorInfoField, codeFolding(), foldStopExtension(() => ({ ...CONFIG, ...config }))] });
@@ -42,6 +42,28 @@ describe('marker syntax (criterion 6)', () => {
  ])('%j is not a marker', text => expect(markerLevel(text)).toBe(0));
 });
 
+describe('marker word', () => {
+ it('accepts any one word as the marker, in any case', () => {
+  expect(markerLevel('%% fold %%', 'fold')).toBe(1);
+  expect(markerLevel('%% FOLD 3 %%', 'fold')).toBe(3);
+  expect(markerLevel('%% fold %%')).toBe(0);
+ });
+ it('stops only at the configured word', () => {
+  const doc = '# A\nBody\n\n%% fold %%\nTail';
+  expect(foldStopForText(doc, 1, 1, true, true, 'fold')).toEqual({ stop: 4, kind: 'marker' });
+  expect(foldStopForText(doc, 1, 1)).toEqual({ stop: null, kind: null });
+  expect(foldStopLine(scanTopLevel('# A\nB\n\n%% note %%\nT'), 0, 1)).toBeNull();
+ });
+ it('reads the word from the editor config', () => {
+  const doc = '# A\nBody\n\n%% fold %%\nTail';
+  expect(rangeAt(make(doc))).toBeNull();
+  const state = make(doc, { marker: 'fold' });
+  const range = rangeAt(state)!;
+  expect(state.doc.sliceString(range.from, range.to)).toContain('Body');
+  expect(state.doc.sliceString(range.from, range.to)).not.toContain('Tail');
+ });
+});
+
 describe('marker places (criterion 5)', () => {
  it.each([
   ['fenced code', '# A\n```\n%% fold-stop %%\n```\nTail', 3],
@@ -69,8 +91,8 @@ describe('marker places (criterion 5)', () => {
  });
  it('sets the level to the digit or to 1', () => {
   const scan = scanTopLevel('# A\n\n%% fold-stop %%\n\n%% fold-stop 5 %%');
-  expect(scan[2]).toEqual({ i: 2, kind: 'marker', level: 1 });
-  expect(scan[4]).toEqual({ i: 4, kind: 'marker', level: 5 });
+  expect(scan[2]).toEqual({ i: 2, kind: 'marker', level: 1, word: 'fold-stop' });
+  expect(scan[4]).toEqual({ i: 4, kind: 'marker', level: 5, word: 'fold-stop' });
  });
 });
 

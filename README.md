@@ -59,6 +59,8 @@ Only headings with a boundary change: a heading with no rule, marker or equal-le
 
 To end a section without a divider line, add the comment line `%% fold-stop %%`. The heading fold stops before it, and the text after it stays visible. `%% fold-stop 4 %%` ends only the folds of level 4 headings and deeper, so a parent H3 folds past it. A marker counts only on its own top-level line, not in code, lists, quotes or an open comment.
 
+The word between the `%%` marks is a setting, so `%% fold-stop %%` never has to collide with a comment you already use. Change `Marker word` to `fold` and only `%% fold %%` ends a fold; `%% fold-stop %%` becomes an ordinary comment again. One word, any case, with the optional digit after it. Lines that hold other comments, such as `%% todo %%`, never end a fold.
+
 <img src="docs/fold-marker.png" width="720" alt="A folded heading, the fold-stop marker line and the visible text after it.">
 
 ### Vault toggle and restore command
@@ -106,6 +108,7 @@ The settings tab ends with a GitHub row. Select `open in browser` to open this p
 | Fold Stop | On | The vault toggle. Off means normal folding here, while a folder rule can still turn Fold Stop on for one folder. |
 | Stop folds at horizontal rules | On | A heading fold stops before the first top-level `---`, so the divider and the text after it stay visible. Off folds only at headings and end markers. |
 | Stop folds at end markers | On | A heading fold stops at a line that holds only `%% fold-stop %%`. A digit, as in `%% fold-stop 4 %%`, makes level 3 headings pass it and stops level 4 and deeper. |
+| Marker word | `fold-stop` | The word between the `%%` marks that ends a fold, for example `%% fold %%`. One word, any case, with an optional digit after it. |
 | Folder rules | Empty | One row per folder: on keeps Fold Stop there, off folds normally. The longest matching path wins. |
 | Override property | `fold-stop` | The note property that beats the folder rule: `fold-stop: true` keeps Fold Stop, `false` folds normally. |
 | Effective rule panel | Shown | Shows the rule that the active note uses and its source. |

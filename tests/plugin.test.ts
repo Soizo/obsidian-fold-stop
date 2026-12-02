@@ -26,6 +26,15 @@ describe('HrFoldStopPlugin', () => {
 		expect(normalizeSettings({ rules: 'no' as never }).rules).toBe(true);
 	});
 
+	it('keeps the marker to one word and drops percent signs', () => {
+		expect(DEFAULT_SETTINGS.marker).toBe('fold-stop');
+		expect(normalizeSettings({}).marker).toBe('fold-stop');
+		expect(normalizeSettings({ marker: '  %% fold %%  ' }).marker).toBe('fold');
+		expect(normalizeSettings({ marker: 'fold stop' }).marker).toBe('fold');
+		expect(normalizeSettings({ marker: '' }).marker).toBe('fold-stop');
+		expect(normalizeSettings({ marker: 5 as never }).marker).toBe('fold-stop');
+	});
+
 	it('turns end markers on by default and keeps a saved off value', () => {
 		expect(DEFAULT_SETTINGS.endMarkers).toBe(true);
 		expect(normalizeSettings({ enabled: true }).endMarkers).toBe(true);
@@ -42,6 +51,9 @@ describe('HrFoldStopPlugin', () => {
 		expect(plugin.editorConfig('A.md').rules).toBe(true);
 		plugin.settings.rules = false;
 		expect(plugin.editorConfig('A.md').rules).toBe(false);
+		expect(plugin.editorConfig('A.md').marker).toBe('fold-stop');
+		plugin.settings.marker = 'fold';
+		expect(plugin.editorConfig('A.md').marker).toBe('fold');
 	});
 });
 
@@ -58,6 +70,7 @@ it('shows the free controls and the free folder rule controls in the settings de
  expect(names).toContain('Fold Stop');
  expect(names).toContain('Stop folds at horizontal rules');
  expect(names).toContain('Stop folds at end markers');
+ expect(names).toContain('Marker word');
  expect(names.indexOf('Stop folds at end markers')).toBe(names.indexOf('Stop folds at horizontal rules') + 1);
  expect(names).toContain('Folder rules');
  expect(names).toContain('Override property');

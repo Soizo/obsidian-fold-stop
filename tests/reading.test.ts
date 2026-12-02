@@ -13,7 +13,7 @@ import { scanTopLevel } from '../src/boundaries';
 import type { FoldStopConfig } from '../src/extension';
 
 const NOTE = '## Plan\nBody line\n\n%% fold-stop %%\nTail line\n';
-const CONFIG: FoldStopConfig = { enabled: true, rules: true, endMarkers: true, rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
+const CONFIG: FoldStopConfig = { enabled: true, rules: true, endMarkers: true, marker: 'fold-stop', rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
 
 describe('reading stop line', () => {
 	const scan = scanTopLevel(NOTE);
@@ -28,6 +28,11 @@ describe('reading stop line', () => {
 
 	it('finds a top-level rule', () => {
 		expect(readingStopLine(scanTopLevel('# A\nBody\n\n---\nTail\n'), 0, false)).toBe(3);
+	});
+
+	it('finds a marker with a custom word', () => {
+		expect(readingStopLine(scanTopLevel('# A\nB\n\n%% fold %%\nTail\n'), 0, true, true, 'fold')).toBe(3);
+		expect(readingStopLine(scanTopLevel('# A\nB\n\n%% fold %%\nTail\n'), 0, true)).toBeNull();
 	});
 
 	it('returns null for a line that is not a heading', () => {

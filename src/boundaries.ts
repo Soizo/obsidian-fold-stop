@@ -6,15 +6,27 @@ export interface ScanLine {
 	kind: 'blank' | 'text' | 'rule' | 'fence' | 'frontmatter' | 'heading' | 'marker';
 	/** Heading level, or the marker level (the digit, 1 when the marker has no digit). */
 	level: number;
+	/** The word of a marker line, lower case: `fold-stop` in `%% fold-stop %%`. */
+	word?: string;
 }
 
-/** `%% fold-stop %%` or `%% fold-stop N %%` with N from 1 to 6, on its own line. */
-const MARKER = /^ {0,3}%%[ \t]*fold-stop(?: ([1-6]))?[ \t]*%%[ \t\r]*$/i;
+/** The word of the end marker when the setting is untouched. */
+export const DEFAULT_MARKER = 'fold-stop';
 
-/** Level of an end marker line, or 0 when the line is not a marker. */
-export function markerLevel(text: string): number {
+/** Any `%% word %%` or `%% word N %%` line with N from 1 to 6, on its own line. */
+const MARKER = /^ {0,3}%%[ \t]*(\S+?)(?: ([1-6]))?[ \t]*%%[ \t\r]*$/;
+
+/** The word and level of an end marker line for any word, or null. */
+function markerInfo(text: string): { word: string; level: number } | null {
 	const match = MARKER.exec(text);
-	return match ? Number(match[1] ?? 1) : 0;
+	if (!match) return null;
+	return { word: match[1]!.toLowerCase(), level: Number(match[2] ?? 1) };
+}
+
+/** Level of an end marker line for `marker`, or 0 when the line is not that marker. */
+export function markerLevel(text: string, marker = DEFAULT_MARKER): number {
+	const info = markerInfo(text);
+	return info && info.word === marker.trim().toLowerCase() ? info.level : 0;
 }
 
 /** Number of `%%` delimiters outside inline code. An odd count opens or closes a multi-line comment. */
@@ -83,8 +95,8 @@ export function parseTopLevel(doc: string, prev?: TopLevelParse, changes?: reado
 		const line = scan[i]!;
 		// Most lines have no %%. Skip them before the regex work, because this loop runs on each keystroke.
 		if (line.kind === 'fence' || line.kind === 'frontmatter' || !texts[i]!.includes('%%')) continue;
-		const level = !inComment && paragraph[i] ? markerLevel(texts[i]!) : 0;
-		if (level) { line.kind = 'marker'; line.level = level; }
+		const info = !inComment && paragraph[i] ? markerInfo(texts[i]!) : null;
+		if (info) { line.kind = 'marker'; line.level = info.level; line.word = info.word; }
 		else if (commentDelimiters(texts[i]!) % 2) inComment = !inComment;
 	}
 	return { scan, fragments: TreeFragment.addTree(tree, fragments), maskEnd };
@@ -115,10 +127,11 @@ function wholeLines(changes: readonly ChangedRange[], starts: number[], lineAt: 
  * The first boundary after the heading: a top-level rule when rules are on, an equal or higher heading,
  * or, when end markers are on, a marker whose level is at or above the heading level.
  */
-export function foldStopLine(scan: ScanLine[], headingIndex: number, level: number, endMarkers = true, rules = true): number | null {
+export function foldStopLine(scan: ScanLine[], headingIndex: number, level: number, endMarkers = true, rules = true, marker = DEFAULT_MARKER): number | null {
+	const word = marker.trim().toLowerCase();
 	for (let k = headingIndex + 1; k < scan.length; k++) {
 		const line = scan[k]!;
-		const boundary = (rules && line.kind === 'rule') || line.kind === 'heading' || (endMarkers && line.kind === 'marker');
+		const boundary = (rules && line.kind === 'rule') || line.kind === 'heading' || (endMarkers && line.kind === 'marker' && line.word === word);
 		if (boundary && (line.kind === 'rule' || line.level <= level)) return k;
 	}
 	return null;
@@ -126,10 +139,10 @@ export function foldStopLine(scan: ScanLine[], headingIndex: number, level: numb
 
 export type StopKind = 'heading' | 'rule' | 'marker';
 
-export function foldStopForText(text: string, headingLine: number, level: number, endMarkers = true, rules = true): { stop: number | null; kind: StopKind | null } {
+export function foldStopForText(text: string, headingLine: number, level: number, endMarkers = true, rules = true, marker = DEFAULT_MARKER): { stop: number | null; kind: StopKind | null } {
 	const scan = scanTopLevel(text);
 	const index = headingLine - 1;
 	if (scan[index]?.kind !== 'heading') return { stop: null, kind: null };
-	const stop = foldStopLine(scan, index, level, endMarkers, rules);
+	const stop = foldStopLine(scan, index, level, endMarkers, rules, marker);
 	return stop === null ? { stop: null, kind: null } : { stop: stop + 1, kind: scan[stop]!.kind as StopKind };
 }

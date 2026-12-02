@@ -91,6 +91,7 @@ export default class HrFoldStopPlugin extends Plugin {
 			enabled: !this.restoredNotes.has(path),
 			rules: this.settings.rules,
 			endMarkers: this.settings.endMarkers,
+			marker: this.settings.marker,
 			rule: effectiveRuleOf(this.settings),
 			noteOverride,
 		};

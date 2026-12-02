@@ -1,5 +1,12 @@
 # obsidian-fold-stop
 
+## 1.6.0
+
+### Minor Changes
+
+- The end marker word is a setting. `Marker word` defaults to `fold-stop`; set it to `fold` and only `%% fold %%` ends a fold, so `%% fold-stop %%` can stay an ordinary comment. One word, any case, with the optional digit after it.
+- Other `%% ... %%` comments never end a fold, whichever word the setting has.
+
 ## 1.5.0
 
 ### Minor Changes

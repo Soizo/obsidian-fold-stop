@@ -112,23 +112,24 @@ function wholeLines(changes: readonly ChangedRange[], starts: number[], lineAt: 
 }
 
 /**
- * The first boundary after the heading: a top-level rule, an equal or higher heading,
+ * The first boundary after the heading: a top-level rule when rules are on, an equal or higher heading,
  * or, when end markers are on, a marker whose level is at or above the heading level.
  */
-export function foldStopLine(scan: ScanLine[], headingIndex: number, level: number, endMarkers = true): number | null {
+export function foldStopLine(scan: ScanLine[], headingIndex: number, level: number, endMarkers = true, rules = true): number | null {
 	for (let k = headingIndex + 1; k < scan.length; k++) {
 		const line = scan[k]!;
-		if (line.kind === 'rule' || ((line.kind === 'heading' || (endMarkers && line.kind === 'marker')) && line.level <= level)) return k;
+		const boundary = (rules && line.kind === 'rule') || line.kind === 'heading' || (endMarkers && line.kind === 'marker');
+		if (boundary && (line.kind === 'rule' || line.level <= level)) return k;
 	}
 	return null;
 }
 
 export type StopKind = 'heading' | 'rule' | 'marker';
 
-export function foldStopForText(text: string, headingLine: number, level: number, endMarkers = true): { stop: number | null; kind: StopKind | null } {
+export function foldStopForText(text: string, headingLine: number, level: number, endMarkers = true, rules = true): { stop: number | null; kind: StopKind | null } {
 	const scan = scanTopLevel(text);
 	const index = headingLine - 1;
 	if (scan[index]?.kind !== 'heading') return { stop: null, kind: null };
-	const stop = foldStopLine(scan, index, level, endMarkers);
+	const stop = foldStopLine(scan, index, level, endMarkers, rules);
 	return stop === null ? { stop: null, kind: null } : { stop: stop + 1, kind: scan[stop]!.kind as StopKind };
 }

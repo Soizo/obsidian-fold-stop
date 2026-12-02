@@ -1,5 +1,12 @@
 # obsidian-fold-stop
 
+## 1.5.0
+
+### Minor Changes
+
+- The horizontal rule stop is now its own setting. `Stop folds at horizontal rules` can be turned off while end markers keep working, and `Fold Stop` is the vault toggle that turns everything off.
+- Clearer descriptions for every setting row.
+
 ## 1.4.1
 
 ### Patch Changes

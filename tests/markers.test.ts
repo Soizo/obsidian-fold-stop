@@ -12,7 +12,7 @@ vi.mock('obsidian', async () => {
  return { ...original, editorInfoField: StateField.define({ create: () => ({ file: { path: 'A.md' } }), update: value => value }) };
 });
 
-const CONFIG: FoldStopConfig = { enabled: true, endMarkers: true, rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
+const CONFIG: FoldStopConfig = { enabled: true, rules: true, endMarkers: true, rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
 const DOC = '# A\nBody\n\n%% fold-stop %%\nTail';
 const make = (doc: string, config: Partial<FoldStopConfig> = {}) =>
  EditorState.create({ doc, extensions: [editorInfoField, codeFolding(), foldStopExtension(() => ({ ...CONFIG, ...config }))] });
@@ -117,6 +117,19 @@ describe('editor folds with markers', () => {
   expect(rangeAt(make(DOC, { enabled: false }))).toBeNull();
   expect(rangeAt(make(DOC, { rule: { vaultEnabled: false, folders: [], overrideProperty: '' } }))).toBeNull();
   expect(rangeAt(make(DOC, { rule: { vaultEnabled: false, folders: [], overrideProperty: 'fold-stop' }, noteOverride: true }))).toEqual({ from: 3, to: 9 });
+ });
+ it('with the rule stop off a divider no longer ends the fold but a marker still does', () => {
+  const doc = '# A\nBody\n\n---\nTail\n\n%% fold-stop %%\nMore';
+  const withRulesState = make(doc);
+  const withRules = rangeAt(withRulesState)!;
+  expect(withRulesState.doc.sliceString(withRules.from, withRules.to)).not.toContain('---');
+  const noRules = make(doc, { rules: false });
+  const range = rangeAt(noRules)!;
+  // The divider no longer ends the fold, so it hides too; the marker line stays visible.
+  expect(noRules.doc.sliceString(range.from, range.to)).toContain('---');
+  expect(range.to).toBeLessThan(noRules.doc.toString().indexOf('%%'));
+  expect(foldStopForText('# A\nBody\n\n---\nTail\n', 1, 1, true, false).stop).toBeNull();
+  expect(foldStopForText('# A\nBody\n\n---\nTail\n', 1, 1, true, true).stop).toBe(4);
  });
  it('clips a native fold effect at the marker and keeps the text', () => {
   let state = make(DOC);

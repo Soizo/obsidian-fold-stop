@@ -15,7 +15,7 @@ const TEXT = '# Head\nBody line\n\n---\nTail line\n# End\nEnd body\n';
 async function configure(saved: Partial<HrFoldStopSettings> = {}): Promise<void> {
  await browser.executeObsidian(async ({ app }, id, settings) => {
   const p = (app as unknown as { plugins: { plugins: Record<string, TestPlugin> } }).plugins.plugins[id]!;
-  p.settings = { enabled: true, endMarkers: true, folders: [], overrideProperty: 'fold-stop', ...settings };
+  p.settings = { enabled: true, rules: true, endMarkers: true, folders: [], overrideProperty: 'fold-stop', ...settings };
   await p.saveSettings();
  }, pluginId, saved);
 }

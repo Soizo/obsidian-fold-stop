@@ -13,7 +13,7 @@ import { scanTopLevel } from '../src/boundaries';
 import type { FoldStopConfig } from '../src/extension';
 
 const NOTE = '## Plan\nBody line\n\n%% fold-stop %%\nTail line\n';
-const CONFIG: FoldStopConfig = { enabled: true, endMarkers: true, rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
+const CONFIG: FoldStopConfig = { enabled: true, rules: true, endMarkers: true, rule: { vaultEnabled: true, folders: [], overrideProperty: '' } };
 
 describe('reading stop line', () => {
 	const scan = scanTopLevel(NOTE);

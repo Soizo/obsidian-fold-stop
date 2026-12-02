@@ -9,6 +9,8 @@ export const REPO_URL = 'https://github.com/soizo/obsidian-fold-stop';
 export interface HrFoldStopSettings {
 	/** Fold Stop on for the whole vault. */
 	enabled: boolean;
+	/** Stop folds at a top-level horizontal rule. */
+	rules: boolean;
 	/** Stop folds at `%% fold-stop %%` end markers. */
 	endMarkers: boolean;
 	/** Folder rules, longest matching path wins. */
@@ -19,6 +21,7 @@ export interface HrFoldStopSettings {
 
 export const DEFAULT_SETTINGS: HrFoldStopSettings = {
 	enabled: true,
+	rules: true,
 	endMarkers: true,
 	folders: [],
 	overrideProperty: 'fold-stop',
@@ -29,6 +32,7 @@ export function normalizeSettings(saved: Partial<HrFoldStopSettings> | null | un
 	const s = saved ?? {};
 	return {
 		enabled: typeof s.enabled === 'boolean' ? s.enabled : DEFAULT_SETTINGS.enabled,
+		rules: typeof s.rules === 'boolean' ? s.rules : DEFAULT_SETTINGS.rules,
 		endMarkers: typeof s.endMarkers === 'boolean' ? s.endMarkers : DEFAULT_SETTINGS.endMarkers,
 		folders: normalizeFolders(s.folders),
 		overrideProperty: typeof s.overrideProperty === 'string' ? s.overrideProperty.trim() : DEFAULT_SETTINGS.overrideProperty,
@@ -79,18 +83,23 @@ export class HrFoldStopSettingTab extends PluginSettingTab {
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
 			{
-				name: 'Stop folds at horizontal rules',
-				desc: 'Stop heading folds before the first top-level horizontal rule, so the next section stays visible.',
+				name: 'Fold Stop',
+				desc: 'When off, this vault folds the normal Obsidian way and a folder rule can still turn Fold Stop on for one folder.',
 				control: { type: 'toggle', key: 'enabled', defaultValue: DEFAULT_SETTINGS.enabled },
 			},
 			{
+				name: 'Stop folds at horizontal rules',
+				desc: 'A heading fold stops before the first top-level divider, so the divider and the text after it stay visible. Turn off to fold only at headings and end markers.',
+				control: { type: 'toggle', key: 'rules', defaultValue: DEFAULT_SETTINGS.rules },
+			},
+			{
 				name: 'Stop folds at end markers',
-				desc: 'Stop heading folds before a %% fold-stop %% line. Add a digit, as in %% fold-stop 4 %%, to stop only headings of that level and deeper.',
+				desc: 'A heading fold stops at a line that holds only %% fold-stop %%, so a note needs no divider. A digit, as in %% fold-stop 4 %%, makes level 3 headings fold past it and stops level 4 and deeper.',
 				control: { type: 'toggle', key: 'endMarkers', defaultValue: DEFAULT_SETTINGS.endMarkers },
 			},
 			{
 				name: 'Folder rules',
-				desc: 'Use a vault folder path. The longest matching path wins. Paths are case sensitive.',
+				desc: 'One row per folder: on keeps Fold Stop in that folder, off folds the normal Obsidian way there. When rows overlap, the longest path wins. Paths are case sensitive.',
 				render: setting => {
 					setting.addButton(button => button.setButtonText('Add folder').onClick(async () => {
 						this.plugin.settings.folders.push({ folder: '', enabled: true });
@@ -119,7 +128,7 @@ export class HrFoldStopSettingTab extends PluginSettingTab {
 			})),
 			{
 				name: 'Override property',
-				desc: 'A Boolean note property takes priority over folder and vault rules. Text values do not apply.',
+				desc: 'Name of the note property, as in fold-stop: true, that beats the folder rule and the vault toggle for that note. Only true and false count; other values are ignored.',
 				render: setting => { setting.addText(text => text.setValue(this.plugin.settings.overrideProperty).onChange(async value => {
 					this.plugin.settings.overrideProperty = value.trim();
 					await this.plugin.saveSettings();

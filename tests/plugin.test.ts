@@ -19,6 +19,13 @@ describe('HrFoldStopPlugin', () => {
 		expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
 	});
 
+	it('turns the horizontal rule stop on by default and keeps a saved off value', () => {
+		expect(DEFAULT_SETTINGS.rules).toBe(true);
+		expect(normalizeSettings({}).rules).toBe(true);
+		expect(normalizeSettings({ rules: false }).rules).toBe(false);
+		expect(normalizeSettings({ rules: 'no' as never }).rules).toBe(true);
+	});
+
 	it('turns end markers on by default and keeps a saved off value', () => {
 		expect(DEFAULT_SETTINGS.endMarkers).toBe(true);
 		expect(normalizeSettings({ enabled: true }).endMarkers).toBe(true);
@@ -32,6 +39,9 @@ describe('HrFoldStopPlugin', () => {
 		expect(plugin.editorConfig('A.md').endMarkers).toBe(true);
 		plugin.settings.endMarkers = false;
 		expect(plugin.editorConfig('A.md').endMarkers).toBe(false);
+		expect(plugin.editorConfig('A.md').rules).toBe(true);
+		plugin.settings.rules = false;
+		expect(plugin.editorConfig('A.md').rules).toBe(false);
 	});
 });
 
@@ -45,6 +55,7 @@ it('shows the free controls and the free folder rule controls in the settings de
  const plugin = new HrFoldStopPlugin(app as never, manifest as never);
  const tab = new HrFoldStopSettingTab(app as never, plugin);
  const names = tab.getSettingDefinitions().map(item => 'name' in item ? item.name : '');
+ expect(names).toContain('Fold Stop');
  expect(names).toContain('Stop folds at horizontal rules');
  expect(names).toContain('Stop folds at end markers');
  expect(names.indexOf('Stop folds at end markers')).toBe(names.indexOf('Stop folds at horizontal rules') + 1);

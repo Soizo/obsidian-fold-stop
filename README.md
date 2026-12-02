@@ -103,10 +103,11 @@ The settings tab ends with a GitHub row. Select `open in browser` to open this p
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Stop folds at horizontal rules | On | The default rule before a folder rule or note property overrides it. |
-| Stop folds at end markers | On | Folds stop before a `%% fold-stop %%` line. |
-| Folder rules | Empty | Folder paths with Fold Stop on or off. The longest matching path decides. |
-| Override property | `fold-stop` | A Boolean note property that overrides the folder rule. |
+| Fold Stop | On | The vault toggle. Off means normal folding here, while a folder rule can still turn Fold Stop on for one folder. |
+| Stop folds at horizontal rules | On | A heading fold stops before the first top-level `---`, so the divider and the text after it stay visible. Off folds only at headings and end markers. |
+| Stop folds at end markers | On | A heading fold stops at a line that holds only `%% fold-stop %%`. A digit, as in `%% fold-stop 4 %%`, makes level 3 headings pass it and stops level 4 and deeper. |
+| Folder rules | Empty | One row per folder: on keeps Fold Stop there, off folds normally. The longest matching path wins. |
+| Override property | `fold-stop` | The note property that beats the folder rule: `fold-stop: true` keeps Fold Stop, `false` folds normally. |
 | Effective rule panel | Shown | Shows the rule that the active note uses and its source. |
 | GitHub | — | Opens the plugin repository in the browser. |
 
